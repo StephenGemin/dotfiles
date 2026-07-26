@@ -77,8 +77,19 @@ I have a software development and testing background and know when I'm going ove
 
 ## Code
 
-- No comments explaining what the code does. Only add a comment when the *why* is
-  non-obvious: a hidden constraint, a workaround for a specific bug, a subtle invariant.
+- **Comments earn their place only for what code *cannot* say** — in practice almost always
+  an **absence**: the call that isn't there, the obvious thing deliberately not done. There
+  is no way to write "we don't call `refresh()` here" in code, so that gets a comment.
+  - Everything else — what it does, how it works, a branch chain's order, what a prop
+    means — is zero lines. If it seems to need one, fix the name or the structure instead.
+  - Applies to every form: `///`, `/** */`, JSDoc on a prop, inline `//`. One or two lines
+    when a comment does earn its place.
+  - "It's subtle" / "this was hard to get right" is not the exception — it is what the
+    exception sounds like from the inside. Earning extra lines means naming a specific bug,
+    platform quirk, or invariant concretely enough that a reader could go verify it.
+  - A public API item still gets a one-line "what it does / what it returns" — that's the
+    boundary a caller reads. Internal items and props get nothing unless there's an absence.
+  - A cross-file invariant belongs in a test, not a comment.
 - Global variables — especially mutable ones — are never acceptable, including in
   dynamic languages like Python and Lua where module-level "globals" are easy to
   reach for. Use function/closure-local state, class instances, or explicit
