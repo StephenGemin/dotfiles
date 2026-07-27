@@ -1,7 +1,7 @@
 fontsDir = ".local/share/fonts"
 
 # Switching this url requires deleting the checkout first; see README "Per-tool setup".
-nvimRepo = "https://github.com/StephenGemin/nvim-config"
+nvimRepo = "git@github.com:StephenGemin/nvim-config.git"
 
 [terminalFont]
   name = "JetBrains Mono"
