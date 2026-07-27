@@ -88,6 +88,48 @@ function gbr { git branch -r @args }
 function gbd { git branch -d @args }
 # No gbD twin: PowerShell command names are case-insensitive, so it would
 # collide with gbd. Force-delete a branch with `gb -D <branch>` instead.
+# lists branches with commits they have on top of $Base, then deletes on confirmation
+function __gbConfirmDelete {
+    param([string]$Flag, [string]$Base, [string[]]$Branches)
+    $Max = 10
+    if (-not $Branches) {
+        Write-Host "No branches to delete."
+        return
+    }
+    foreach ($b in $Branches) {
+        Write-Host $b
+        git --no-pager log --format='  - %s' -n $Max "$Base..$b" | ForEach-Object { Write-Host $_ }
+        $total = [int](git rev-list --count "$Base..$b")
+        # ponytail: caps the list at $Max; branches with no merge-base against
+        # $Base (e.g. predating a history rewrite) would otherwise dump their
+        # whole disjoint history here
+        if ($total -gt $Max) { Write-Host "  ... and $($total - $Max) more" }
+        Write-Host ""
+    }
+    $reply = Read-Host "do you want to delete (y/n)?"
+    if ($reply -match '^[Yy]$') {
+        $Branches | ForEach-Object { git branch $Flag $_ }
+    } else {
+        Write-Host "Aborted."
+    }
+}
+function gbda {
+    $mainBranch = git_main_branch
+    $protected = @($mainBranch), @(git_develop_branch)
+    $branches = git branch --no-color --merged |
+        Where-Object { $_ -notmatch '^\*' } |
+        ForEach-Object { $_.Trim() } |
+        Where-Object { $protected -notcontains $_ }
+    __gbConfirmDelete -Flag '--delete' -Base $mainBranch -Branches $branches
+}
+function gbdf {
+    $mainBranch = git_main_branch
+    $branches = git branch |
+        Where-Object { $_ -notmatch '^\*' } |
+        ForEach-Object { $_.Trim() } |
+        fzf --multi --preview "git log --oneline --color=always $mainBranch..{1}"
+    __gbConfirmDelete -Flag '-D' -Base $mainBranch -Branches $branches
+}
 function gco {git checkout @args }
 function gcob { git checkout -b @args }
 # No gcoB twin: PowerShell command names are case-insensitive, so it would

@@ -77,6 +77,44 @@ alias gb='git branch'
 alias gbr='git branch -r'
 alias gbd='git branch -d'
 alias gbD='git branch -D'
+# list branches with commits they have on top of $base, then delete on confirmation; $1 is the git-branch delete flag
+function __gb_confirm_delete() {
+  local flag="$1" base="$2" branches="$3" max=10
+  if [ -z "$branches" ]; then
+    echo "No branches to delete."
+    return 0
+  fi
+  echo "$branches" | while IFS= read -r b; do
+    echo "$b"
+    git --no-pager log --format='  - %s' -n "$max" "$base..$b"
+    local total
+    total=$(git rev-list --count "$base..$b")
+    # ponytail: caps the list at $max; branches with no merge-base against
+    # $base (e.g. predating a history rewrite) would otherwise dump their
+    # whole disjoint history here
+    [ "$total" -gt "$max" ] && echo "  ... and $((total - max)) more"
+    echo
+  done
+  printf '%s' "do you want to delete (y/n)? "
+  read -r reply
+  if [[ "$reply" =~ ^[Yy]$ ]]; then
+    echo "$branches" | command xargs git branch "$flag"
+  else
+    echo "Aborted."
+  fi
+}
+# delete local branches already merged into main/develop, after confirmation
+function gbda() {
+  local branches
+  branches=$(git branch --no-color --merged | command grep -vE "^([+*]|\s*($(git_main_branch)|$(git_develop_branch))\s*$)" | sed 's/^[[:space:]]*//')
+  __gb_confirm_delete --delete "$(git_main_branch)" "$branches"
+}
+# fzf-pick local branches to force-delete (for branches git doesn't see as merged, e.g. squash-merged)
+function gbdf() {
+  local branches
+  branches=$(git branch | command grep -v '^\*' | fzf --multi --preview "git log --oneline --color=always $(git_main_branch)..{1}" | sed 's/^[[:space:]]*//')
+  __gb_confirm_delete -D "$(git_main_branch)" "$branches"
+}
 alias gco='git checkout'
 alias gcob='git checkout -b'
 alias gcoB='git checkout -B'
