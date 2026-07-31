@@ -112,7 +112,8 @@ function gbda() {
 # fzf-pick local branches to force-delete (for branches git doesn't see as merged, e.g. squash-merged)
 function gbdf() {
   local branches
-  branches=$(git branch | command grep -v '^\*' | fzf --multi --preview "git log --oneline --color=always $(git_main_branch)..{1}" | sed 's/^[[:space:]]*//')
+  # '+' marks a branch checked out in another worktree; git refuses to delete those
+  branches=$(git branch | command grep -vE '^[*+]' | fzf --multi --preview "git log --oneline --color=always $(git_main_branch)..{1}" | sed 's/^[[:space:]]*//')
   __gb_confirm_delete -D "$(git_main_branch)" "$branches"
 }
 alias gco='git checkout'

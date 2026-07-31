@@ -115,9 +115,10 @@ function __gbConfirmDelete {
 }
 function gbda {
     $mainBranch = git_main_branch
-    $protected = @($mainBranch), @(git_develop_branch)
+    $protected = @($mainBranch, (git_develop_branch))
+    # '+' marks a branch checked out in another worktree; git refuses to delete those
     $branches = git branch --no-color --merged |
-        Where-Object { $_ -notmatch '^\*' } |
+        Where-Object { $_ -notmatch '^[*+]' } |
         ForEach-Object { $_.Trim() } |
         Where-Object { $protected -notcontains $_ }
     __gbConfirmDelete -Flag '--delete' -Base $mainBranch -Branches $branches
@@ -125,7 +126,7 @@ function gbda {
 function gbdf {
     $mainBranch = git_main_branch
     $branches = git branch |
-        Where-Object { $_ -notmatch '^\*' } |
+        Where-Object { $_ -notmatch '^[*+]' } |
         ForEach-Object { $_.Trim() } |
         fzf --multi --preview "git log --oneline --color=always $mainBranch..{1}"
     __gbConfirmDelete -Flag '-D' -Base $mainBranch -Branches $branches
