@@ -116,6 +116,60 @@ function gbdf() {
   branches=$(git branch | command grep -vE '^[*+]' | fzf --multi --preview "git log --oneline --color=always $(git_main_branch)..{1}" | sed 's/^[[:space:]]*//')
   __gb_confirm_delete -D "$(git_main_branch)" "$branches"
 }
+# worktrees live in <primary>/.worktrees/<branch>, with slashes flattened to dashes
+function __gwt_root() {
+  local common
+  common=$(git rev-parse --path-format=absolute --git-common-dir) || return 1
+  if [ "${common%/.git}" = "$common" ]; then
+    echo "gwt: not a standard non-bare repo: $common" >&2
+    return 1
+  fi
+  echo "${common%/.git}/.worktrees"
+}
+# add a worktree for <branch>, creating it off origin/main when it doesn't exist yet, then cd in
+function gwta() {
+  # never name a local `path`: zsh ties it to $PATH, which would blank PATH for the whole function
+  local branch="$1" root wt
+  if [ -z "$branch" ]; then
+    echo "usage: gwta <branch>" >&2
+    return 1
+  fi
+  root=$(__gwt_root) || return 1
+  wt="$root/${branch//\//-}"
+  if git show-ref -q --verify "refs/heads/$branch"; then
+    git worktree add "$wt" "$branch" || return 1
+  else
+    git fetch origin || return 1
+    # --no-track: without it the new branch tracks origin/main and `gpl` would merge main into it
+    git worktree add --no-track -b "$branch" "$wt" "origin/$(git_main_branch)" || return 1
+  fi
+  cd "$wt" || return 1
+}
+alias gwtl='git worktree list'
+# fzf-pick a worktree and cd into it
+function gwts() {
+  local wt
+  wt=$(git worktree list --porcelain | command grep '^worktree ' | cut -d' ' -f2- | fzf --height 40%) || return 1
+  [ -z "$wt" ] && return 0
+  cd "$wt" || return 1
+}
+# remove the current worktree, then delete its branch
+function gwtr() {
+  local wt branch primary
+  primary=$(__gwt_root) || return 1
+  primary="${primary%/.worktrees}"
+  wt=$(git rev-parse --show-toplevel) || return 1
+  if [ "$wt" = "$primary" ]; then
+    echo "gwtr: refusing to remove the primary worktree" >&2
+    return 1
+  fi
+  branch=$(git_current_branch)
+  # remove before cd: a failed remove (dirty worktree) leaves you where you were
+  git worktree remove "$wt" || return 1
+  cd "$primary" || return 1
+  git branch -d "$branch"
+}
+
 alias gco='git checkout'
 alias gcob='git checkout -b'
 alias gcoB='git checkout -B'

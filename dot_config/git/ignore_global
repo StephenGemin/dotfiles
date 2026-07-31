@@ -125,3 +125,6 @@ pytestdebug.log
 
 # Claude files
 **/.claude/settings.local.json
+
+# git worktrees created by gwta
+.worktrees/

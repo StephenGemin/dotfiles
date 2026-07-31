@@ -131,6 +131,59 @@ function gbdf {
         fzf --multi --preview "git log --oneline --color=always $mainBranch..{1}"
     __gbConfirmDelete -Flag '-D' -Base $mainBranch -Branches $branches
 }
+# worktrees live in <primary>/.worktrees/<branch>, with slashes flattened to dashes
+function __gwtRoot {
+    $common = git rev-parse --path-format=absolute --git-common-dir
+    if (-not $common) { return }
+    if ($common -notmatch '/\.git$') {
+        Write-Host "gwt: not a standard non-bare repo: $common" -ForegroundColor Red
+        return
+    }
+    return ($common -replace '/\.git$', '') + '/.worktrees'
+}
+# add a worktree for <branch>, creating it off origin/main when it doesn't exist yet, then cd in
+function gwta {
+    param([Parameter(Mandatory)][string]$Branch)
+    $root = __gwtRoot
+    if (-not $root) { return }
+    $wt = "$root/" + ($Branch -replace '/', '-')
+    if (git show-ref --verify "refs/heads/$Branch" 2>$null) {
+        git worktree add $wt $Branch
+    } else {
+        git fetch origin
+        if ($LASTEXITCODE -ne 0) { return }
+        # --no-track: without it the new branch tracks origin/main and `gpl` would merge main into it
+        git worktree add --no-track -b $Branch $wt "origin/$(git_main_branch)"
+    }
+    if ($LASTEXITCODE -eq 0) { Set-Location $wt }
+}
+function gwtl { git worktree list @args }
+# fzf-pick a worktree and cd into it
+function gwts {
+    $wt = git worktree list --porcelain |
+        Where-Object { $_ -match '^worktree ' } |
+        ForEach-Object { $_ -replace '^worktree ', '' } |
+        fzf --height 40%
+    if ($wt) { Set-Location $wt }
+}
+# remove the current worktree, then delete its branch
+function gwtr {
+    $root = __gwtRoot
+    if (-not $root) { return }
+    $primary = $root -replace '/\.worktrees$', ''
+    $wt = git rev-parse --show-toplevel
+    if ($wt -eq $primary) {
+        Write-Host "gwtr: refusing to remove the primary worktree" -ForegroundColor Red
+        return
+    }
+    $branch = git_current_branch
+    # remove before cd: a failed remove (dirty worktree) leaves you where you were
+    git worktree remove $wt
+    if ($LASTEXITCODE -ne 0) { return }
+    Set-Location $primary
+    git branch -d $branch
+}
+
 function gco {git checkout @args }
 function gcob { git checkout -b @args }
 # No gcoB twin: PowerShell command names are case-insensitive, so it would
