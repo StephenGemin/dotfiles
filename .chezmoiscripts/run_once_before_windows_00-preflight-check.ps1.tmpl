@@ -54,6 +54,7 @@ if (-not $wingetCmd) {
     Add-CheckResult -Name "winget" -Status "Fail" -Message "winget is not installed or not on PATH."
 } else {
     try {
+        $global:LASTEXITCODE = 0
         $sourceOutput = winget source list 2>&1
         if ($LASTEXITCODE -ne 0) {
             Add-CheckResult -Name "winget" -Status "Fail" -Message "winget is installed but 'winget source list' failed: $sourceOutput"
