@@ -223,18 +223,25 @@ if (Get-Command scoop -ErrorAction SilentlyContinue) {
 if ($IsWindows) {
     $property = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
     $name = 'LongPathsEnabled'
-    if ((Get-ItemPropertyValue $property -Name $name) -ne 0) {
+    $currentValue = Get-ItemPropertyValue $property -Name $name -ErrorAction SilentlyContinue
+    if ($currentValue -eq 1) {
         Write-Host "LongPaths support already enabled, skipping." -ForegroundColor $ColorInfo
     }
     else {
         Write-Host "Enabling LongPaths support for file paths above 260 characters." -ForegroundColor $ColorInfo
         if ($CI) {
             Write-Host "[CI] Would enable LongPaths support (registry HKLM:$name)" -ForegroundColor $ColorInfo
+            $count++
         }
         else {
-            Set-ItemProperty $property -Name $name -Value 1
+            try {
+                Set-ItemProperty $property -Name $name -Value 1 -ErrorAction Stop
+                $count++
+            }
+            catch {
+                Write-Warning "Could not enable LongPaths support (likely needs admin rights): $_"
+            }
         }
-        $count++
     }
 }
 

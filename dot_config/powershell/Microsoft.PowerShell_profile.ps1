@@ -98,13 +98,11 @@ if (Test-Path $LocalExtras) {
     . $LocalExtras
 }
 
-# configure fzf wrapper for powershell
+# configure fzf wrapper for powershell (installed by the Windows setup script)
 try {
     Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
 } catch {
-    Write-Host "PSFzf module is not installed. Installing PSFzf..."
-    Install-Module -Name PSFzf -Force
-    Set-PsFzfOption -PSReadlineChordProvider 'Ctrl+t' -PSReadlineChordReverseHistory 'Ctrl+r'
+    Write-Warning "PSFzf module not found - run 'chezmoi apply' to install it."
 }
 
 # keep this at the end of file per zoxide docs

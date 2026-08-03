@@ -1,0 +1,111 @@
+{{ if eq .osid "windows" -}}
+# -*-mode:powershell-*- vim:ft=powershell
+
+# =============================================================================
+# Pre-flight checks for Windows setup. Runs once per machine (the run_once_
+# prefix) before any file or other script is applied. Prints the status of
+# every check, then aborts the whole `chezmoi apply` if a fatal one failed -
+# so a broken environment (no admin rights, no package-manager access) fails
+# loudly up front instead of partway through package installs.
+
+# chezmoi runs .ps1 scripts under pwsh (PowerShell 7) via the [interpreters.ps1] config
+
+if ($null -eq (Get-Variable "ColorInfo" -ErrorAction "Ignore")) {
+    Set-Variable -Name ColorInfo -Value "DarkYellow"
+}
+$ColorPass = "Green"
+$ColorWarn = "Yellow"
+$ColorFail = "Red"
+
+$results = @()
+
+function Add-CheckResult {
+    param(
+        [string]$Name,
+        [ValidateSet("Pass", "Warn", "Fail")][string]$Status,
+        [string]$Message
+    )
+    $script:results += [PSCustomObject]@{ Name = $Name; Status = $Status; Message = $Message }
+}
+
+# 1. Admin rights - fatal. Without an elevated account, winget/scoop/PSGallery
+# module installs and the LongPaths registry write all fail, so the rest of
+# setup can't succeed either.
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($isAdmin) {
+    Add-CheckResult -Name "Admin rights" -Status "Pass" -Message "Running as administrator."
+} else {
+    Add-CheckResult -Name "Admin rights" -Status "Fail" -Message "Not running as administrator; package installs and the LongPaths registry write will fail."
+}
+
+# 2. PowerShell Gallery reachability - fatal. PSFzf and Microsoft.WinGet.Client
+# both install from here.
+try {
+    Find-Module -Name PSFzf -ErrorAction Stop | Out-Null
+    Add-CheckResult -Name "PSGallery reachability" -Status "Pass" -Message "PowerShell Gallery is reachable."
+} catch {
+    Add-CheckResult -Name "PSGallery reachability" -Status "Fail" -Message "Could not reach PowerShell Gallery: $($_.Exception.Message)"
+}
+
+# 3. winget presence and source availability - fatal. Most of the package list
+# installs through winget.
+$wingetCmd = Get-Command winget -ErrorAction SilentlyContinue
+if (-not $wingetCmd) {
+    Add-CheckResult -Name "winget" -Status "Fail" -Message "winget is not installed or not on PATH."
+} else {
+    try {
+        $sourceOutput = winget source list 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            Add-CheckResult -Name "winget" -Status "Fail" -Message "winget is installed but 'winget source list' failed: $sourceOutput"
+        } else {
+            Add-CheckResult -Name "winget" -Status "Pass" -Message "winget is installed and its sources are reachable."
+        }
+    } catch {
+        Add-CheckResult -Name "winget" -Status "Fail" -Message "winget is installed but 'winget source list' failed: $($_.Exception.Message)"
+    }
+}
+
+# 4. Documents folder redirection (e.g. OneDrive Known Folder Move) -
+# informational only. The profile-copy script derives its destination from
+# the same special-folder resolution PowerShell itself uses, so redirection
+# doesn't break anything; this is just useful context if something looks
+# off later.
+$myDocuments = [Environment]::GetFolderPath('MyDocuments')
+$defaultDocuments = Join-Path $HOME "Documents"
+if ($myDocuments -eq $defaultDocuments) {
+    Add-CheckResult -Name "Documents redirection" -Status "Pass" -Message "Documents is not redirected ($myDocuments)."
+} else {
+    Add-CheckResult -Name "Documents redirection" -Status "Warn" -Message "Documents is redirected to $myDocuments (not $defaultDocuments), likely OneDrive Known Folder Move."
+}
+
+# 5. Execution policy - fatal. scoop's bootstrap and the pyenv-win installer
+# both run remote scripts; a policy blocking that (or org AppLocker/WDAC,
+# which this check cannot see) blocks setup entirely.
+$currentUserPolicy = Get-ExecutionPolicy -Scope CurrentUser
+$localMachinePolicy = Get-ExecutionPolicy -Scope LocalMachine
+$effectivePolicy = Get-ExecutionPolicy
+if ($effectivePolicy -eq "Restricted" -or $effectivePolicy -eq "AllSigned") {
+    Add-CheckResult -Name "Execution policy" -Status "Fail" -Message "Effective execution policy is $effectivePolicy (CurrentUser=$currentUserPolicy, LocalMachine=$localMachinePolicy); remote install scripts will be blocked."
+} else {
+    Add-CheckResult -Name "Execution policy" -Status "Pass" -Message "Effective execution policy is $effectivePolicy."
+}
+
+# Report
+Write-Host ""
+Write-Host "Windows pre-flight checks:" -ForegroundColor $ColorInfo
+foreach ($result in $results) {
+    $color = switch ($result.Status) {
+        "Pass" { $ColorPass }
+        "Warn" { $ColorWarn }
+        "Fail" { $ColorFail }
+    }
+    Write-Host ("  [{0}] {1}: {2}" -f $result.Status.ToUpper(), $result.Name, $result.Message) -ForegroundColor $color
+}
+Write-Host ""
+
+$failed = $results | Where-Object { $_.Status -eq "Fail" }
+if ($failed) {
+    Write-Error "Pre-flight checks failed: $($failed.Name -join ', '). Aborting chezmoi apply."
+    exit 1
+}
+{{- end }}

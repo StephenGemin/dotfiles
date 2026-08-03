@@ -4,20 +4,27 @@
 # =============================================================================
 # Idempotent manual setup script to move files to Windows specific locations
 
-if ($env:XDG_CONFIG_PATH) {
-    $XDGPATH = $env:XDG_CONFIG_PATH
+if ($env:XDG_CONFIG_HOME) {
+    $XDGPATH = $env:XDG_CONFIG_HOME
 } else {
     $XDGPATH = Join-Path $HOME ".config"
 }
 
+# Derive PowerShell profile destinations the same way PowerShell itself
+# resolves them, rather than assuming $HOME\Documents. On machines where
+# Documents is redirected (e.g. OneDrive Known Folder Move, common on
+# corporate machines), $PROFILE and the MyDocuments special folder track the
+# redirect - a hardcoded $HOME\Documents path would silently miss it.
+$myDocuments = [Environment]::GetFolderPath('MyDocuments')
+
 $CopyFilesInDirMap = @{
     "pwsh" = @{
         "src"  = Join-Path $XDGPATH "powershell"
-        "dest" = Join-Path $HOME "Documents/PowerShell"
+        "dest" = Split-Path -Path $PROFILE
     }
     "powershell" = @{
         "src"  = Join-Path $XDGPATH "powershell"
-        "dest" = Join-Path $HOME "Documents/WindowsPowerShell"
+        "dest" = Join-Path $myDocuments "WindowsPowerShell"
     }
     "windows_terminal" = @{
         "src"  = Join-Path $XDGPATH "windows_terminal"
