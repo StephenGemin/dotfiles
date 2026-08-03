@@ -24,7 +24,8 @@ or secret values.
                          (e.g. is-linux-debian, get-catppuccin-themes-dir, app configs)
 .chezmoiexternal.toml    external git repos & files (nvim-config, fonts, plantuml.jar)
 .chezmoiignore           which source files are NOT applied + per-OS gating
-.chezmoiscripts/         run_onchange_ scripts, gated per-OS (debian/darwin/windows)
+.chezmoiscripts/         run_onchange_ / run_once_before_ / run_ scripts, gated per-OS
+                         (debian/darwin/windows)
 scripts/                 real, shellcheck-linted bash invoked by the run scripts
   install_debian.sh      Debian package/tool install (apt/snap/cargo/brew/pipx)
   logging.sh             log_* / error / success helpers, sourced by other scripts
@@ -87,6 +88,11 @@ source name:
   `# {{ include "<file>" | sha256sum }}` line so editing the referenced file (e.g.
   `scripts/install_debian.sh`, `.chezmoidata/brew.yaml`) re-triggers the run. Keep that
   line when editing these scripts.
+- `run_once_before_` → runs once per machine (chezmoi tracks it in local state, re-running
+  only if the script's own content changes), before any file or other script is applied. A
+  non-zero exit aborts the whole `chezmoi apply`. Used for the Windows pre-flight checks
+  (`run_once_before_windows_00-preflight-check.ps1.tmpl`) — a hard gate, not a place for
+  routine per-apply logic.
 - `exact_`, `private_`, `readonly_`, `encrypted_` carry their usual chezmoi meaning if
   introduced — don't add them without reason.
 
@@ -139,10 +145,14 @@ shellcheck scripts/install_debian.sh scripts/logging.sh
 bash -n scripts/install_debian.sh    # syntax check
 ```
 
-CI (`.github/workflows/ci.yml`) is the contract and must stay green:
-shellcheck + `bash -n`, then on **both Linux and macOS** a fresh `apply` → `verify`
-followed by a re-`apply` → `verify` (idempotency). `apply` must be safe to run twice and
-leave no drift. Use `CI=true` to keep network/install steps in dry-run mode.
+CI (`.github/workflows/ci.yml`) is the contract and must stay green: shellcheck + `bash -n`
+on Linux, then on **Linux, macOS, and Windows** a fresh `apply` → `verify` followed by a
+re-`apply` → `verify` (idempotency). `apply` must be safe to run twice and leave no drift.
+Windows also gets `lint-powershell` (PSScriptAnalyzer over the rendered `*.ps1.tmpl`
+scripts) and `validate-externals` (fetches `.chezmoiexternal.toml` entries for real,
+everywhere else externals are excluded). Use `CI=true` to keep network/install steps in
+dry-run mode — the Windows pre-flight checks are the exception: they're read-only, so they
+run for real even in CI.
 
 ## Code style
 
