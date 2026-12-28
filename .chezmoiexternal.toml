@@ -22,6 +22,14 @@
     clone.args = ["--depth", "1"]
     refreshPeriod = "8766h"
 {{ end }}
+{{ if ne .osid "windows" }}
+# Private repo: the clone fails until this machine's SSH key is on GitHub.
+[{{ .agentFilesDir | quote }}]
+    type = "git-repo"
+    url = "git@github.com:StephenGemin/agent-files.git"
+    refreshPeriod = "168h"
+    pull.args = ["--ff-only"]
+{{ end }}
 [".local/bin/plantuml.jar"]
     type="file"
     url = "https://github.com/plantuml/plantuml/releases/latest/download/plantuml.jar"

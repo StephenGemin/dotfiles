@@ -19,10 +19,12 @@ or secret values.
                          (name, email, install_host, wingit_install_dir, osid)
 .chezmoidata/            static template data merged into the `.` context
   brew.yaml              .packages.{darwin,debian}.{brews,casks}
-  common.toml            .fontsDir, .nvimRepo, .terminalFont, .user.software.*
+  common.toml            .fontsDir, .agentFilesDir, .nvimRepo, .terminalFont,
+                         .user.software.*
 .chezmoitemplates/       named fragments included via includeTemplate/template
                          (e.g. is-linux-debian, get-catppuccin-themes-dir, app configs)
-.chezmoiexternal.toml    external git repos & files (nvim-config, fonts, plantuml.jar)
+.chezmoiexternal.toml    external git repos & files (nvim-config, agent-files, fonts,
+                         plantuml.jar)
 .chezmoiignore           which source files are NOT applied + per-OS gating
 .chezmoiscripts/         run_onchange_ / run_once_before_ / run_ scripts, gated per-OS
                          (debian/darwin/windows)
@@ -37,12 +39,14 @@ dot_config/              -> ~/.config (wezterm, git, powershell, sh_plugins, ...
   sh_plugins/            zsh aliases & functions (Linux + macOS) — paired with powershell/
   powershell/            pwsh equivalents (Windows) — must stay in sync with sh_plugins/
 dot_local/               -> ~/.local
-dot_claude/CLAUDE.md     -> ~/.claude/CLAUDE.md; the user's GLOBAL Claude Code
-                         instructions (applies to every project, not just this repo) —
-                         don't confuse with this repo's own CLAUDE.md below
+dot_claude/              -> ~/.claude (Claude Code user config)
+  symlink_CLAUDE.md.tmpl -> agent-files/instructions.md; the user's GLOBAL instructions
+                         (every project, not just this repo) — edit them in agent-files,
+                         and don't confuse with this repo's own CLAUDE.md below
+  agents/, skills/       one symlink per agent or skill in agent-files (not on Windows)
   settings.json          -> ~/.claude/settings.json; deny rule + hook wiring
   hooks/executable_no-session-link.sh -> ~/.claude/hooks/no-session-link.sh; the
-                         mechanism dot_claude/CLAUDE.md's top rule cites
+                         mechanism the global instructions' top rule cites
 AppData/                 Windows-only target paths (Roaming/...), gated in .chezmoiignore
 Library/                 macOS-only target paths (~/Library/Application Support/...),
                          gated in .chezmoiignore — same role as AppData/ for Windows
@@ -118,6 +122,7 @@ Templates depend on a stable data shape. Changing these keys breaks rendering el
 grep first, change deliberately:
 
 - From `.chezmoidata/`: `.packages.{darwin,debian}.{brews,casks}`, `.fontsDir`,
+  `.agentFilesDir`,
   `.nvimRepo`, `.terminalFont.{name,size}`,
   `.user.software.{python_version,default_shell}`.
 - From `.chezmoi.toml.tmpl` `[data]`: `.name`, `.email`, `.install_host`,
