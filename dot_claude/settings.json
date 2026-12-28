@@ -18,11 +18,11 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "$HOME/.claude/hooks/no-session-link.sh"
+                        "command": "$HOME/repos/StephenGemin/agent-files/hooks/no-session-link.sh"
                     },
                     {
                         "type": "command",
-                        "command": "$HOME/.claude/hooks/push-guard.sh"
+                        "command": "$HOME/repos/StephenGemin/agent-files/hooks/push-guard.sh"
                     }
                 ]
             }

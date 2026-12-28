@@ -22,12 +22,12 @@
     clone.args = ["--depth", "1"]
     refreshPeriod = "8766h"
 {{ end }}
-{{ if and (ne .osid "windows") (ne .coding_agent "none") }}
+{{ if ne .coding_agent "none" }}
 # Private repo: the clone fails until this machine's SSH key is on GitHub.
 [{{ .agentFilesDir | quote }}]
     type = "git-repo"
     url = "git@github.com:StephenGemin/agent-files.git"
-    refreshPeriod = "168h"
+    refreshPeriod = "1m" # pull on practically every apply, so agent and hook edits arrive at once
     pull.args = ["--ff-only"]
 {{ end }}
 [".local/bin/plantuml.jar"]

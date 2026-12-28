@@ -1,4 +1,6 @@
 fontsDir = ".local/share/fonts"
+# Also written out in dot_claude/settings.json, which stays a plain file so
+# `chezmoi re-add` can capture changes Claude Code makes to it.
 agentFilesDir = "repos/StephenGemin/agent-files"
 # Fallback for machines set up before `chezmoi init` asked; the answer overrides it.
 coding_agent = "claude"
