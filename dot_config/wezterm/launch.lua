@@ -17,7 +17,7 @@ elseif wezterm.target_triple:find("darwin") then
         { label = 'Bash', args = { 'bash', '-l' } },
     }
 else
-    default_prog = { '/usr/bin/zsh' }
+    default_prog = { '/usr/bin/zsh', '-l' }
     launch_menu = {
         { label = 'Zsh', args = { 'zsh', '-l' } },
         { label = 'Bash', args = { 'bash', '-l' } },
