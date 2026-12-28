@@ -3,10 +3,14 @@
         "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
     },
     "permissions": {
-        "deny": ["Bash(git push *)"],
         "defaultMode": "auto"
     },
-    "model": "sonnet",
+    "model": "opusplan",
+    "attribution": {
+        "commit": "",
+        "pr": "",
+        "sessionUrl": false
+    },
     "hooks": {
         "PreToolUse": [
             {
@@ -14,7 +18,11 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "$HOME/.claude/hooks/no-session-link.sh"
+                        "command": "$HOME/repos/StephenGemin/agent-files/hooks/no-session-link.sh"
+                    },
+                    {
+                        "type": "command",
+                        "command": "$HOME/repos/StephenGemin/agent-files/hooks/push-guard.sh"
                     }
                 ]
             }
@@ -35,11 +43,10 @@
         }
     },
     "effortLevel": "high",
-    "advisorModel": "opus",
     "askUserQuestionTimeout": "never",
     "voice": {
         "enabled": true,
-        "mode": "hold"
+        "mode": "tap"
     },
     "theme": "dark",
     "editorMode": "normal",

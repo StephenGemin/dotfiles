@@ -29,6 +29,17 @@ scripts/
 .config/powershell
 {{- end }}
 
+{{ if ne .coding_agent "claude" -}}
+.claude
+{{- end }}
+
+# Links into agent-files; creating symlinks on Windows needs Developer Mode or admin.
+{{ if eq .chezmoi.os "windows" -}}
+.claude/CLAUDE.md
+.claude/agents
+.claude/skills
+{{- end }}
+
 # Ignore Windows-only AppData files on non-Windows.
 {{ if ne .chezmoi.os "windows" -}}
 AppData/

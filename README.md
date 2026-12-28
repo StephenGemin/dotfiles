@@ -57,7 +57,7 @@ _The platforms I've actually verified `chezmoi apply` on:_
 ## Install
 
 `chezmoi init` will prompt for a few values the first time (git username, git email,
-`work`/`home` install type, and — on Windows — the Git install path), then render and apply
+`work`/`home` install type, coding agent, and — on Windows — the Git install path), then render and apply
 everything.
 
 ### Debian-based Linux

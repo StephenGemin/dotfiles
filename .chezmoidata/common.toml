@@ -1,4 +1,7 @@
 fontsDir = ".local/share/fonts"
+agentFilesDir = "repos/StephenGemin/agent-files"
+# Fallback for machines set up before `chezmoi init` asked; the answer overrides it.
+coding_agent = "claude"
 
 # Switching this url requires deleting the checkout first; see README "Per-tool setup".
 nvimRepo = "git@github.com:StephenGemin/nvim-config.git"
