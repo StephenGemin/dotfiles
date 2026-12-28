@@ -21,7 +21,7 @@ debian:
   - 'npm'
   - 'zsh'
   - 'vim'
-  - 'wezterm'
+  - 'wezterm-nightly'
   - 'xclip'
   # Python (refer to pyenv docs)
   # https://github.com/pyenv/pyenv/wiki#suggested-build-environment
