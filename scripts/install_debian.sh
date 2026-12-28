@@ -273,6 +273,22 @@ set_system_key_bindings() {
     gsettings set org.gnome.shell.keybindings focus-active-notification "['']"
 }
 
+set_night_light() {
+    if [[ "$CI" == "true" ]]; then
+        log_info "[CI] Would configure GNOME Night Light"
+        return
+    fi
+    # Use the system gsettings: Homebrew's copy writes to a file GNOME never reads.
+    local gsettings="/usr/bin/gsettings"
+    local schema="org.gnome.settings-daemon.plugins.color"
+    # Fixed hours (17:00-09:00), since automatic sunset needs a detectable location.
+    "$gsettings" set "$schema" night-light-schedule-automatic false
+    "$gsettings" set "$schema" night-light-schedule-from 17.0
+    "$gsettings" set "$schema" night-light-schedule-to 9.0
+    "$gsettings" set "$schema" night-light-temperature 3000
+    "$gsettings" set "$schema" night-light-enabled true
+}
+
 set_default_shell() {
     if [[ "$CI" == "true" ]]; then
         log_info "[CI] Would set default shell to: $DEFAULT_USER_SHELL"
@@ -314,5 +330,6 @@ install_pipxs
 install_jetbrains_toolbox
 set_default_shell
 set_system_key_bindings
+set_night_light
 
 success "All installations completed successfully!"
