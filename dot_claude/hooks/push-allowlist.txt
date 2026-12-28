@@ -1,0 +1,1 @@
+# Repos Claude may push to, one per line: owner/repo on GitHub, or the full remote URL.

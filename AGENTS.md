@@ -45,9 +45,11 @@ dot_claude/              -> ~/.claude (Claude Code user config)
                          (every project, not just this repo) — edit them in agent-files,
                          and don't confuse with this repo's own CLAUDE.md below
   agents/, skills/       one symlink per agent or skill in agent-files (not on Windows)
-  settings.json          -> ~/.claude/settings.json; deny rule + hook wiring
+  settings.json          -> ~/.claude/settings.json; model, voice + hook wiring
   hooks/executable_no-session-link.sh -> ~/.claude/hooks/no-session-link.sh; the
                          mechanism the global instructions' top rule cites
+  hooks/executable_push-guard.sh -> blocks `git push` except for repos in
+                         hooks/push-allowlist.txt
 AppData/                 Windows-only target paths (Roaming/...), gated in .chezmoiignore
 Library/                 macOS-only target paths (~/Library/Application Support/...),
                          gated in .chezmoiignore — same role as AppData/ for Windows
