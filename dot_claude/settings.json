@@ -6,6 +6,11 @@
         "defaultMode": "auto"
     },
     "model": "opusplan",
+    "attribution": {
+        "commit": "",
+        "pr": "",
+        "sessionUrl": false
+    },
     "hooks": {
         "PreToolUse": [
             {
