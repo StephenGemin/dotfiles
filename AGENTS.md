@@ -16,7 +16,8 @@ or secret values.
 
 ```
 .chezmoi.toml.tmpl       chezmoi config template; prompts on `init` and exports [data]
-                         (name, email, install_host, wingit_install_dir, osid)
+                         (name, email, install_host, coding_agent, wingit_install_dir,
+                         osid)
 .chezmoidata/            static template data merged into the `.` context
   brew.yaml              .packages.{darwin,debian}.{brews,casks}
   common.toml            .fontsDir, .agentFilesDir, .nvimRepo, .terminalFont,
@@ -125,8 +126,8 @@ grep first, change deliberately:
   `.agentFilesDir`,
   `.nvimRepo`, `.terminalFont.{name,size}`,
   `.user.software.{python_version,default_shell}`.
-- From `.chezmoi.toml.tmpl` `[data]`: `.name`, `.email`, `.install_host`,
-  `.wingit_install_dir`, `.osid`.
+- From `.chezmoi.toml.tmpl` `[data]`: `.name`, `.email`, `.install_host`, `.coding_agent`
+  (falls back to `claude` in `common.toml`), `.wingit_install_dir`, `.osid`.
 
 Add packages by editing `.chezmoidata`, not by hardcoding them in scripts.
 

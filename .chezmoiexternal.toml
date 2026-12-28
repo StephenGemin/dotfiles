@@ -22,7 +22,7 @@
     clone.args = ["--depth", "1"]
     refreshPeriod = "8766h"
 {{ end }}
-{{ if ne .osid "windows" }}
+{{ if and (ne .osid "windows") (ne .coding_agent "none") }}
 # Private repo: the clone fails until this machine's SSH key is on GitHub.
 [{{ .agentFilesDir | quote }}]
     type = "git-repo"

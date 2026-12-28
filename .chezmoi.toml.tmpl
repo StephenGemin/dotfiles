@@ -15,6 +15,9 @@ Using standard toml comments causes problems with chezmoi init */ -}}
 
 {{- $install_host := promptString "❔ Installation type (work/home; enter for default)" "home" }}
 
+{{- $coding_agent := promptChoice "❔ Coding agent to link agent-files for (enter for default)" (list "claude" "none") "claude" }}
+{{- writeToStdout (printf "✅ chezmoi init: coding_agent=%s\n" $coding_agent) -}}
+
 {{- $wingit_install_dir := "" -}}
 {{- if eq .chezmoi.os "windows" }}
   {{- $wingit_install_dir = promptString "❔ Windows Git install path (enter for default)" "%PROGRAMFILES%/Git" }}
@@ -33,6 +36,7 @@ Using standard toml comments causes problems with chezmoi init */ -}}
     email = {{ $email | quote }}
     name = {{ $name | quote }}
     install_host = {{ $install_host | quote }}
+    coding_agent = {{ $coding_agent | quote }}
     wingit_install_dir = {{ $wingit_install_dir | quote }}
     osid = {{ $osid | quote }}
 
