@@ -41,8 +41,6 @@ debian:
   # JetBrains Toolbox
   # https://dev.to/janetmutua/installing-jetbrains-toolbox-on-ubuntu-527f
   - 'libfuse2'
-  - 'redshift'
-  - 'redshift-gtk'
   # flashing ZSA voyager
   - 'libwebkit2gtk-4.1-0'
   - 'libgtk-3-0'

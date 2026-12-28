@@ -199,7 +199,7 @@ Language-agnostic managers, per OS:
 | [Chromium](https://www.chromium.org/) | ✅ | ❓ | ❓ |  |
 | [Notion](https://www.notion.so/) | ✅ | ✅ | ✅ |  |
 | [WhatsApp](https://www.whatsapp.com/) | ✅ | ✅ | ❓ | Windows: install from MS Store |
-| [F.lux](https://justgetflux.com/) | ✅ | ✅ | ✅ | Linux uses [Redshift](https://github.com/jonls/redshift) |
+| [F.lux](https://justgetflux.com/) | ✅ | ✅ | ✅ | Linux uses GNOME Night Light |
 | [Wireshark](https://www.wireshark.org/) | ❓ | ❓ | ✅ |  |
 | [LibreOffice](https://www.libreoffice.org/) | ❓ | ❓ | ✅ |  |
 | [MSYS2](https://www.msys2.org/) | 🚫 | ✅ | 🚫 |  |
