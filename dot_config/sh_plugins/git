@@ -125,12 +125,13 @@ function __gwt_root() {
   fi
   echo "${common%/.git}/.worktrees"
 }
-# add a worktree for <branch>, creating it off origin/main when it doesn't exist yet, then cd in
+# add a worktree for <branch>, then cd in. A new branch starts from [start] on origin (default: origin's default
+# branch), or from the current commit if [start] is HEAD
 function gwta() {
   # never name a local `path`: zsh ties it to $PATH, which would blank PATH for the whole function
-  local branch="$1" root wt
+  local branch="$1" start="$2" root wt
   if [ -z "$branch" ]; then
-    echo "usage: gwta <branch>" >&2
+    echo "usage: gwta <branch> [start]" >&2
     return 1
   fi
   root=$(__gwt_root) || return 1
@@ -139,8 +140,13 @@ function gwta() {
     git worktree add "$wt" "$branch" || return 1
   else
     git fetch origin || return 1
-    # --no-track: without it the new branch tracks origin/main and `gpl` would merge main into it
-    git worktree add --no-track -b "$branch" "$wt" "origin/$(git_main_branch)" || return 1
+    if [ -z "$start" ]; then
+      start=$(git symbolic-ref -q --short refs/remotes/origin/HEAD) || start="origin/$(git_main_branch)"
+    elif [ "$start" != HEAD ]; then
+      start="origin/$start"
+    fi
+    # --no-track: without it the new branch tracks $start and `gpl` would merge that into it
+    git worktree add --no-track -b "$branch" "$wt" "$start" || return 1
   fi
   cd "$wt" || return 1
 }

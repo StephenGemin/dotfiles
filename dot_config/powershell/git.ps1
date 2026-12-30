@@ -141,9 +141,10 @@ function __gwtRoot {
     }
     return ($common -replace '/\.git$', '') + '/.worktrees'
 }
-# add a worktree for <branch>, creating it off origin/main when it doesn't exist yet, then cd in
+# add a worktree for <branch>, then cd in. A new branch starts from [start] on origin (default: origin's default
+# branch), or from the current commit if [start] is HEAD
 function gwta {
-    param([Parameter(Mandatory)][string]$Branch)
+    param([Parameter(Mandatory)][string]$Branch, [string]$Start)
     $root = __gwtRoot
     if (-not $root) { return }
     $wt = "$root/" + ($Branch -replace '/', '-')
@@ -152,8 +153,14 @@ function gwta {
     } else {
         git fetch origin
         if ($LASTEXITCODE -ne 0) { return }
-        # --no-track: without it the new branch tracks origin/main and `gpl` would merge main into it
-        git worktree add --no-track -b $Branch $wt "origin/$(git_main_branch)"
+        if (-not $Start) {
+            $Start = git symbolic-ref -q --short refs/remotes/origin/HEAD
+            if (-not $Start) { $Start = "origin/$(git_main_branch)" }
+        } elseif ($Start -cne 'HEAD') {
+            $Start = "origin/$Start"
+        }
+        # --no-track: without it the new branch tracks $Start and `gpl` would merge that into it
+        git worktree add --no-track -b $Branch $wt $Start
     }
     if ($LASTEXITCODE -eq 0) { Set-Location $wt }
 }
