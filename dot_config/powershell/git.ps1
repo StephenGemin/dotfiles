@@ -166,22 +166,39 @@ function gwts {
         fzf --height 40%
     if ($wt) { Set-Location $wt }
 }
-# remove the current worktree, then delete its branch
+# remove the given worktrees (default: the current one), then delete their branches
 function gwtr {
     $root = __gwtRoot
     if (-not $root) { return }
     $primary = $root -replace '/\.worktrees$', ''
-    $wt = git rev-parse --show-toplevel
-    if ($wt -eq $primary) {
-        Write-Host "gwtr: refusing to remove the primary worktree" -ForegroundColor Red
-        return
+    git fetch --prune origin
+    $base = "origin/$(git_main_branch)"
+    git rev-parse -q --verify $base | Out-Null
+    if ($LASTEXITCODE -ne 0) { $base = git_main_branch }
+    $targets = if ($args) { $args } else { '.' }
+    foreach ($target in $targets) {
+        $wt = git -C $target rev-parse --show-toplevel
+        if (-not $wt) { continue }
+        if ($wt -eq $primary) {
+            Write-Host "gwtr: refusing to remove the primary worktree" -ForegroundColor Red
+            continue
+        }
+        $branch = git -C $wt symbolic-ref -q --short HEAD
+        # Windows cannot delete the current directory, so step out first and return if the remove fails
+        $here = (Get-Location).Path
+        Set-Location $primary
+        git worktree remove $wt
+        $removed = $LASTEXITCODE -eq 0
+        if (Test-Path $here) { Set-Location $here }
+        if (-not $removed -or -not $branch) { continue }
+        # not `branch -d`: it refuses squash-merged branches. Merged here means merging it would change nothing
+        $merged = git merge-tree --write-tree $base $branch 2>$null
+        if ("$merged" -eq (git rev-parse "$base^{tree}")) {
+            git branch -D $branch
+        } else {
+            __gbConfirmDelete -Flag '-D' -Base $base -Branches $branch
+        }
     }
-    $branch = git_current_branch
-    # remove before cd: a failed remove (dirty worktree) leaves you where you were
-    git worktree remove $wt
-    if ($LASTEXITCODE -ne 0) { return }
-    Set-Location $primary
-    git branch -d $branch
 }
 
 function gco {git checkout @args }
