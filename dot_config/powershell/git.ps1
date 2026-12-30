@@ -100,7 +100,7 @@ function __gbConfirmDelete {
         Write-Host $b
         git --no-pager log --format='  - %s' -n $Max "$Base..$b" | ForEach-Object { Write-Host $_ }
         $total = [int](git rev-list --count "$Base..$b")
-        # ponytail: caps the list at $Max; branches with no merge-base against
+        # caps the list at $Max; branches with no merge-base against
         # $Base (e.g. predating a history rewrite) would otherwise dump their
         # whole disjoint history here
         if ($total -gt $Max) { Write-Host "  ... and $($total - $Max) more" }

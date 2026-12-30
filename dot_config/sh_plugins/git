@@ -89,7 +89,7 @@ function __gb_confirm_delete() {
     git --no-pager log --format='  - %s' -n "$max" "$base..$b"
     local total
     total=$(git rev-list --count "$base..$b")
-    # ponytail: caps the list at $max; branches with no merge-base against
+    # caps the list at $max; branches with no merge-base against
     # $base (e.g. predating a history rewrite) would otherwise dump their
     # whole disjoint history here
     [ "$total" -gt "$max" ] && echo "  ... and $((total - max)) more"
