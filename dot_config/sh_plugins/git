@@ -79,16 +79,15 @@ alias gbd='git branch -d'
 alias gbD='git branch -D'
 # list branches with commits they have on top of $base, then delete on confirmation; $1 is the git-branch delete flag
 function __gb_confirm_delete() {
-  local flag="$1" base="$2" branches="$3" max=10
+  local flag="$1" base="$2" branches="$3" max=10 total
   if [ -z "$branches" ]; then
     echo "No branches to delete."
     return 0
   fi
   echo "$branches" | while IFS= read -r b; do
-    echo "$b"
-    git --no-pager log --format='  - %s' -n "$max" "$base..$b"
-    local total
     total=$(git rev-list --count "$base..$b")
+    echo "$b (commits not in $base: $total)"
+    git --no-pager log --format='  - %s' -n "$max" "$base..$b"
     # caps the list at $max; branches with no merge-base against
     # $base (e.g. predating a history rewrite) would otherwise dump their
     # whole disjoint history here
@@ -153,14 +152,35 @@ function gwts() {
   [ -z "$wt" ] && return 0
   cd "$wt" || return 1
 }
+# print the mainline branch on origin closest to <branch>: git doesn't record which one it was started from
+function __gwt_mainline() {
+  local branch="$1" ref counts
+  {
+    git symbolic-ref -q --short refs/remotes/origin/HEAD
+    printf 'origin/%s\n' main master trunk mainline default stable development develop devel dev release_latest
+  } | while IFS= read -r ref; do
+    counts=$(git rev-list --left-right --count "$branch...$ref" -- 2>/dev/null) && echo "$counts $ref"
+  done | sort -s -n -k1,1 -k2,2 | awk 'NR == 1 { print $3 }'
+}
+# succeed if <base> contains, or contained at some point since <branch>'s last commit, all of <branch>'s changes
+function __gwt_is_merged() {
+  local base="$1" branch="$2" commit
+  # not `branch -d` or `--merged`: they miss squash merges. Not only the tip of <base>: later changes
+  # to the same lines conflict with a branch that was already merged
+  while IFS= read -r commit; do
+    [ "$(git merge-tree --write-tree "$commit" "$branch" 2>/dev/null)" = "$(git rev-parse "$commit^{tree}")" ] && return 0
+  done < <(
+    git rev-parse "$base"
+    git rev-list --first-parent --since="$(git log -1 --format=%cI "$branch" --)" "$branch..$base" --
+  )
+  return 1
+}
 # remove the given worktrees (default: the current one), then delete their branches
 function gwtr() {
   local target wt branch primary base failed=0
   primary=$(__gwt_root) || return 1
   primary="${primary%/.worktrees}"
   git fetch --prune origin
-  base="origin/$(git_main_branch)"
-  git rev-parse -q --verify "$base" >/dev/null || base=$(git_main_branch)
   [ $# -eq 0 ] && set -- .
   for target in "$@"; do
     wt=$(git -C "$target" rev-parse --show-toplevel) || { failed=1; continue; }
@@ -174,8 +194,9 @@ function gwtr() {
     git -C "$primary" worktree remove "$wt" || { failed=1; continue; }
     [ -d "$PWD" ] || cd "$primary" || return 1
     [ -z "$branch" ] && continue
-    # not `branch -d`: it refuses squash-merged branches. Merged here means merging it would change nothing
-    if [ "$(git merge-tree --write-tree "$base" "$branch" 2>/dev/null)" = "$(git rev-parse "$base^{tree}")" ]; then
+    base=$(__gwt_mainline "$branch")
+    [ -z "$base" ] && base=$(git_main_branch)
+    if __gwt_is_merged "$base" "$branch"; then
       git branch -D "$branch"
     else
       __gb_confirm_delete -D "$base" "$branch"

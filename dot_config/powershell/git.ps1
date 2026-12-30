@@ -97,9 +97,9 @@ function __gbConfirmDelete {
         return
     }
     foreach ($b in $Branches) {
-        Write-Host $b
-        git --no-pager log --format='  - %s' -n $Max "$Base..$b" | ForEach-Object { Write-Host $_ }
         $total = [int](git rev-list --count "$Base..$b")
+        Write-Host "$b (commits not in ${Base}: $total)"
+        git --no-pager log --format='  - %s' -n $Max "$Base..$b" | ForEach-Object { Write-Host $_ }
         # caps the list at $Max; branches with no merge-base against
         # $Base (e.g. predating a history rewrite) would otherwise dump their
         # whole disjoint history here
@@ -166,15 +166,38 @@ function gwts {
         fzf --height 40%
     if ($wt) { Set-Location $wt }
 }
+# return the mainline branch on origin closest to <branch>: git doesn't record which one it was started from
+function __gwtMainline {
+    param([string]$Branch)
+    $names = 'main', 'master', 'trunk', 'mainline', 'default', 'stable', 'development', 'develop', 'devel', 'dev', 'release_latest'
+    $refs = @(git symbolic-ref -q --short refs/remotes/origin/HEAD) + ($names | ForEach-Object { "origin/$_" })
+    $refs | Where-Object { $_ } | ForEach-Object {
+        $counts = git rev-list --left-right --count "$Branch...$_" -- 2>$null
+        if ($counts) {
+            $ahead, $behind = $counts -split '\s+'
+            [pscustomobject]@{ Ref = $_; Ahead = [int]$ahead; Behind = [int]$behind }
+        }
+    } | Sort-Object -Stable Ahead, Behind | Select-Object -First 1 -ExpandProperty Ref
+}
+# true if <base> contains, or contained at some point since <branch>'s last commit, all of <branch>'s changes
+function __gwtIsMerged {
+    param([string]$Base, [string]$Branch)
+    $since = git log -1 --format=%cI $Branch --
+    $commits = @(git rev-parse $Base) + @(git rev-list --first-parent "--since=$since" "$Branch..$Base" --)
+    # not `branch -d` or `--merged`: they miss squash merges. Not only the tip of <base>: later changes
+    # to the same lines conflict with a branch that was already merged
+    foreach ($commit in $commits) {
+        $merged = git merge-tree --write-tree $commit $Branch 2>$null
+        if ("$merged" -eq (git rev-parse "$commit^{tree}")) { return $true }
+    }
+    return $false
+}
 # remove the given worktrees (default: the current one), then delete their branches
 function gwtr {
     $root = __gwtRoot
     if (-not $root) { return }
     $primary = $root -replace '/\.worktrees$', ''
     git fetch --prune origin
-    $base = "origin/$(git_main_branch)"
-    git rev-parse -q --verify $base | Out-Null
-    if ($LASTEXITCODE -ne 0) { $base = git_main_branch }
     $targets = if ($args) { $args } else { '.' }
     foreach ($target in $targets) {
         $wt = git -C $target rev-parse --show-toplevel
@@ -191,9 +214,9 @@ function gwtr {
         $removed = $LASTEXITCODE -eq 0
         if (Test-Path $here) { Set-Location $here }
         if (-not $removed -or -not $branch) { continue }
-        # not `branch -d`: it refuses squash-merged branches. Merged here means merging it would change nothing
-        $merged = git merge-tree --write-tree $base $branch 2>$null
-        if ("$merged" -eq (git rev-parse "$base^{tree}")) {
+        $base = __gwtMainline $branch
+        if (-not $base) { $base = git_main_branch }
+        if (__gwtIsMerged $base $branch) {
             git branch -D $branch
         } else {
             __gbConfirmDelete -Flag '-D' -Base $base -Branches $branch
