@@ -45,8 +45,9 @@ dot_claude/              -> ~/.claude (Claude Code user config)
                          (every project, not just this repo) — edit them in agent-files,
                          and don't confuse with this repo's own CLAUDE.md below
   agents/, skills/       one symlink per agent or skill in agent-files (not on Windows)
-  settings.json          -> ~/.claude/settings.json; model, voice + hook wiring
-                         (the hook scripts themselves live in agent-files/hooks)
+  modify_settings.json   merges into ~/.claude/settings.json: enforces hooks + attribution, seeds
+                         the other keys only when the file is missing. Change shared keys here
+                         (`chezmoi re-add` doesn't apply); hook scripts live in agent-files/hooks
 AppData/                 Windows-only target paths (Roaming/...), gated in .chezmoiignore
 Library/                 macOS-only target paths (~/Library/Application Support/...),
                          gated in .chezmoiignore — same role as AppData/ for Windows

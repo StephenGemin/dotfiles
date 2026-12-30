@@ -1,0 +1,55 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Claude Code writes this file too, so only the shared keys below are enforced; the rest are
+       starting values for a machine that has no settings yet. */ -}}
+{{- $defaults := `
+{
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "model": "opusplan",
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "enabledPlugins": {
+    "rust-analyzer-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    }
+  },
+  "effortLevel": "high",
+  "askUserQuestionTimeout": "never",
+  "voice": {
+    "enabled": true,
+    "mode": "tap"
+  },
+  "theme": "dark",
+  "editorMode": "normal",
+  "switchModelsOnFlag": true,
+  "remoteControlAtStartup": true,
+  "voiceEnabled": true,
+  "skipWorkflowUsageWarning": false
+}
+` -}}
+{{- $current := .chezmoi.stdin | trim | default $defaults -}}
+
+{{- /* shared keys */ -}}
+{{- $attribution := dict "commit" "" "pr" "" "sessionUrl" false -}}
+{{- $preToolUse := list (dict "matcher" "Bash" "hooks" (list
+      (dict "type" "command" "command" (printf "$HOME/%s/hooks/no-session-link.sh" .agentFilesDir) "onFailure" "block")
+      (dict "type" "command" "command" (printf "$HOME/%s/hooks/push-guard.sh" .agentFilesDir) "onFailure" "block"))) -}}
+
+{{- $merged := fromJson $current | setValueAtPath "attribution" $attribution | setValueAtPath "hooks.PreToolUse" $preToolUse -}}
+{{- /* re-serialising reorders keys, which chezmoi would report as a change */ -}}
+{{- if and (.chezmoi.stdin | trim) (eq (toJson $merged) (toJson (fromJson $current))) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   toPrettyJson $merged }}
+{{ end -}}
