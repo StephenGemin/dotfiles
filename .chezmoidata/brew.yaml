@@ -22,6 +22,7 @@ packages:
     - 'scrcpy'
     - 'uv'
     - 'graphviz'
+    - 'plantuml'
     - 'tree-sitter-cli'
     casks:
     - 'font-jetbrains-mono'
@@ -46,4 +47,5 @@ packages:
     - 'ruff'
     - 'uv'
     - 'graphviz'
+    - 'plantuml'
     - 'tree-sitter-cli'
